@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Link Inspector</title>
+    <style>
+        :root {
+            --primary: #e62117;
+            --primary-hover: #cc181e;
+            --bg: #f9f9f9;
+            --card-bg: #ffffff;
+            --text: #222222;
+            --muted: #666666;
+            --border: #dddddd;
+            --ok: #1a7f37;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            background-color: var(--card-bg);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: -0.5px;
+        }
+
+        .logo span {
+            color: var(--text);
+        }
+
+        main {
+            flex: 1;
+            max-width: 760px;
+            width: 100%;
+            margin: 3rem auto;
+            padding: 0 1rem;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        p.subtitle {
+            color: var(--muted);
+            margin-bottom: 2rem;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 0.5rem;
+            background: var(--card-bg);
+            padding: 0.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--border);
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            outline: none;
+            background: transparent;
+            color: var(--text);
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        /* Result Card */
+        #result-card {
+            display: none;
+            margin-top: 2rem;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: left;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        #result-card.visible {
+            display: block;
+        }
+
+        .player-wrap {
+            position: relative;
+            width: 100%;
+            padding-top: 56.25%;
+            background: #000;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 1.25rem;
+        }
+
+        .player-wrap iframe {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+        .video-info {
+            display: flex;
+            gap: 1.25rem;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .video-info img {
+            width: 160px;
+            border-radius: 6px;
+            object-fit: cover;
+            background: #eee;
+        }
+
+        .meta {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .meta h3 {
+            margin-bottom: 0.4rem;
+            font-size: 1.05rem;
+        }
+
+        .meta .row {
+            font-size: 0.875rem;
+            color: var(--muted);
+            margin-bottom: 0.3rem;
+            word-break: break-all;
+        }
+
+        .meta code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            background: #f1f1f1;
+            padding: 0.1rem 0.35rem;
+            border-radius: 4px;
+            color: var(--text);
+        }
+
+        h4 {
+            margin-bottom: 0.75rem;
+        }
+
+        .action-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .action-btn {
+            display: block;
+            background-color: #f1f1f1;
+            color: var(--text);
+            border: 1px solid var(--border);
+            text-align: center;
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .action-btn:hover {
+            background-color: #e5e5e5;
+        }
+
+        .action-btn.done {
+            color: var(--ok);
+            border-color: var(--ok);
+        }
+
+        .note {
+            margin-top: 1rem;
+            font-size: 0.8rem;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: var(--muted);
+            font-size: 0.875rem;
+            border-top: 1px solid var(--border);
+            background-color: var(--card-bg);
+        }
+
+        .error-msg {
+            color: var(--primary);
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            display: none;
+            line-height: 1.5;
+        }
+
+        .error-msg.visible {
+            display: block;
+        }
+
+        #history-wrap {
+            display: none;
+            margin-top: 2rem;
+            text-align: left;
+        }
+
+        #history-wrap.visible {
+            display: block;
+        }
+
+        #history-wrap h4 {
+            font-size: 0.9rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        #history-list {
+            list-style: none;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        #history-list li button {
+            background: var(--card-bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 0.4rem 0.7rem;
+            border-radius: 999px;
+        }
+
+        #history-list li button:hover {
+            background: #f1f1f1;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">Link<span>Inspector</span></div>
+        <nav>
+            <a href="https://www.youtube.com" target="_blank" rel="noopener" style="color: var(--muted); text-decoration: none; font-size: 0.9rem;">youtube.com ↗</a>
+        </nav>
+    </header>
+
+    <main>
+        <h1>Inspect &amp; Embed YouTube Links</h1>
+        <p class="subtitle">Paste a YouTube link to see its video ID, thumbnail and a playable embed.</p>
+
+        <div class="search-box">
+            <input type="text" id="url-input" placeholder="https://www.youtube.com/watch?v=..." />
+            <button id="load-btn">Load Link</button>
+        </div>
+        <p id="error-text" class="error-msg" role="alert"></p>
+
+        <div id="result-card">
+            <div class="player-wrap">
+                <iframe id="player"
+                        title="YouTube video player"
+                        src="about:blank"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allowfullscreen></iframe>
+            </div>
+
+            <div class="video-info">
+                <img id="video-thumb" src="" alt="Video thumbnail" />
+                <div class="meta">
+                    <h3 id="video-title">Video loaded</h3>
+                    <p class="row">Video ID: <code id="video-id-display">—</code></p>
+                    <p class="row">Start at: <span id="start-display">0:00</span></p>
+                    <p class="row">Canonical: <a id="canonical-link" href="#" target="_blank" rel="noopener">watch on YouTube ↗</a></p>
+                </div>
+            </div>
+
+            <h4>Actions</h4>
+            <div class="action-options">
+                <a id="act-watch" class="action-btn" href="#" target="_blank" rel="noopener">Watch on YouTube</a>
+                <button id="act-id" class="action-btn" type="button">Copy video ID</button>
+                <button id="act-embed" class="action-btn" type="button">Copy embed code</button>
+                <button id="act-url" class="action-btn" type="button">Copy canonical URL</button>
+            </div>
+            <p class="note">
+                This tool only inspects and embeds links through YouTube's official player. It does not download
+                or convert media — use YouTube itself (or YouTube Studio for your own uploads) for that.
+            </p>
+        </div>
+
+        <div id="history-wrap">
+            <h4>Recent</h4>
+            <ul id="history-list"></ul>
+        </div>
+    </main>
+
+    <footer>
+        Front-end only. Video info and playback come from YouTube's public embed and thumbnail endpoints.
+    </footer>
+
+    <script>
+        const HISTORY_KEY = 'yt-link-inspector-history';
+        let currentVideoId = null;
+
+        // Accepts every common YouTube link shape: a bare 11-char ID, youtu.be/ID,
+        // /shorts/ID, /embed/ID, /live/ID, /v/ID and watch?v=ID (extra params ok).
+        function extractVideoID(url) {
+            if (!url) return null;
+            let input = url.trim();
+            if (!input) return null;
+
+            // Bare ID
+            if (isId(input)) return input;
+
+            // Add protocol if the user pasted "youtube.com/..." or "//..."
+            if (!/^https?:\/\//i.test(input)) {
+                input = 'https://' + input.replace(/^\/\//, '');
+            }
+
+            let parsed;
+            try {
+                parsed = new URL(input);
+            } catch (e) {
+                return null;
+            }
+
+            const host = parsed.hostname
+                .replace(/^(www|m|music)\./i, '')
+                .toLowerCase();
+            const allowed = ['youtube.com', 'youtu.be', 'youtube-nocookie.com'];
+            if (!allowed.includes(host)) return null;
+
+            if (host === 'youtu.be') {
+                const id = parsed.pathname.split('/').filter(Boolean)[0];
+                return isId(id) ? id : null;
+            }
+
+            const v = parsed.searchParams.get('v');
+            if (isId(v)) return v;
+
+            const parts = parsed.pathname.split('/').filter(Boolean);
+            if (parts.length >= 2 && ['shorts', 'embed', 'live', 'v', 'e'].includes(parts[0])) {
+                return isId(parts[1]) ? parts[1] : null;
+            }
+
+            return null;
+        }
+
+        function isId(value) {
+            return typeof value === 'string' && /^[\w-]{11}$/.test(value);
+        }
+
+        // Reads ?t=90s / ?t=90 / ?start=90 / #t=90 into seconds (0 when absent).
+        function extractStart(url) {
+            const raw = String(url || '').trim();
+            const withProtocol = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw.replace(/^\/\//, '');
+            let parsed;
+            try {
+                parsed = new URL(withProtocol);
+            } catch (e) {
+                return 0;
+            }
+
+            const candidates = [
+                parsed.searchParams.get('t'),
+                parsed.searchParams.get('start'),
+                new URLSearchParams(parsed.hash.replace(/^#/, '')).get('t')
+            ];
+
+            for (const value of candidates) {
+                if (!value) continue;
+                const seconds = parseTime(value);
+                if (seconds > 0) return seconds;
+            }
+            return 0;
+        }
+
+        function parseTime(value) {
+            if (/^\d+$/.test(value)) return parseInt(value, 10);
+            const match = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i.exec(value);
+            if (!match || !match[0]) return 0;
+            const [h, m, s] = [match[1], match[2], match[3]].map(n => parseInt(n || '0', 10));
+            return h * 3600 + m * 60 + s;
+        }
+
+        function formatTime(totalSeconds) {
+            const s = parseInt(totalSeconds || 0, 10);
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const sec = s % 60;
+            const pad = n => String(n).padStart(2, '0');
+            return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+        }
+
+        function showError(message) {
+            const el = document.getElementById('error-text');
+            el.textContent = message;
+            el.classList.add('visible');
+        }
+
+        function clearError() {
+            document.getElementById('error-text').classList.remove('visible');
+        }
+
+        function resetCopyButtons() {
+            [['act-id', 'Copy video ID'], ['act-embed', 'Copy embed code'], ['act-url', 'Copy canonical URL']]
+                .forEach(([id, label]) => {
+                    const btn = document.getElementById(id);
+                    btn.textContent = label;
+                    btn.classList.remove('done');
+                });
+        }
+
+        function processLink() {
+            const inputEl = document.getElementById('url-input');
+            const input = inputEl.value;
+            const card = document.getElementById('result-card');
+            const videoId = extractVideoID(input);
+
+            if (!videoId) {
+                currentVideoId = null;
+                card.classList.remove('visible');
+                showError('That does not look like a YouTube link. Try youtube.com/watch?v=..., youtu.be/..., /shorts/..., /embed/... or an 11-character video ID.');
+                return;
+            }
+
+            const start = extractStart(input);
+            currentVideoId = videoId;
+            clearError();
+            resetCopyButtons();
+
+            // Official privacy-enhanced embed, honouring the timestamp if one was given
+            document.getElementById('player').src =
+                `https://www.youtube-nocookie.com/embed/${videoId}?rel=0${start ? `&start=${start}` : ''}`;
+
+            const thumb = document.getElementById('video-thumb');
+            thumb.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+            thumb.alt = `Thumbnail for video ${videoId}`;
+
+            document.getElementById('video-id-display').textContent = videoId;
+            document.getElementById('start-display').textContent = formatTime(start);
+
+            const canonical = `https://www.youtube.com/watch?v=${videoId}${start ? `&t=${start}s` : ''}`;
+            const canonicalLink = document.getElementById('canonical-link');
+            canonicalLink.href = canonical;
+            canonicalLink.textContent = canonical;
+
+            document.getElementById('act-watch').href = canonical;
+
+            // Keep the URL bar shareable
+            try {
+                history.replaceState(null, '', `?v=${videoId}${start ? `&t=${start}` : ''}`);
+            } catch (e) { /* sandboxed frames may block this */ }
+
+            card.classList.add('visible');
+            addToHistory(videoId, start);
+        }
+
+        // --- Recent links (localStorage) ---
+
+        function readHistory() {
+            try {
+                const raw = localStorage.getItem(HISTORY_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed.filter(item => item && isId(item.id)) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function writeHistory(items) {
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, 8)));
+            } catch (e) { /* storage may be unavailable */ }
+        }
+
+        function addToHistory(videoId, start) {
+            const items = readHistory().filter(item => item.id !== videoId);
+            items.unshift({ id: videoId, start: start || 0 });
+            writeHistory(items);
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const wrap = document.getElementById('history-wrap');
+            const list = document.getElementById('history-list');
+            const items = readHistory();
+
+            list.innerHTML = '';
+            if (!items.length) {
+                wrap.classList.remove('visible');
+                return;
+            }
+
+            items.forEach(item => {
+                const li = document.createElement('li');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = item.id;
+                btn.title = `Load ${item.id}`;
+                btn.addEventListener('click', () => {
+                    document.getElementById('url-input').value =
+                        `https://www.youtube.com/watch?v=${item.id}${item.start ? `&t=${item.start}s` : ''}`;
+                    processLink();
+                });
+                li.appendChild(btn);
+                list.appendChild(li);
+            });
+
+            wrap.classList.add('visible');
+        }
+
+        // --- Clipboard ---
+
+        function copyText(text, btn) {
+            const original = btn.textContent;
+            const done = () => {
+                btn.textContent = 'Copied!';
+                btn.classList.add('done');
+                setTimeout(() => {
+                    btn.textContent = original;
+                    btn.classList.remove('done');
+                }, 1400);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+            } else {
+                fallbackCopy(text, done);
+            }
+        }
+
+        function fallbackCopy(text, done) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '-1000px';
+            document.body.appendChild(ta);
+            ta.select();
+            let ok = false;
+            try {
+                ok = document.execCommand('copy');
+            } catch (e) {
+                ok = false;
+            }
+            document.body.removeChild(ta);
+            if (ok) {
+                done();
+            } else {
+                window.prompt('Copy this manually:', text);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const inputEl = document.getElementById('url-input');
+
+            document.getElementById('load-btn').addEventListener('click', processLink);
+
+            inputEl.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') processLink();
+            });
+
+            inputEl.addEventListener('input', clearError);
+
+            document.getElementById('act-id').addEventListener('click', function () {
+                if (currentVideoId) copyText(currentVideoId, this);
+            });
+
+            document.getElementById('act-url').addEventListener('click', function () {
+                if (!currentVideoId) return;
+                copyText(document.getElementById('canonical-link').href, this);
+            });
+
+            document.getElementById('act-embed').addEventLis
