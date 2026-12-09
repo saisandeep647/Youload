@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>YouTube Link Inspector</title>
+    <meta name="description" content="Inspect YouTube links to view their video ID, thumbnail, canonical URL, and playable embed.">
+    <meta property="og:title" content="YouTube Link Inspector">
+    <meta property="og:description" content="Inspect YouTube links to view their video ID, thumbnail, canonical URL, and playable embed.">
     <style>
         :root {
             --primary: #e62117;
@@ -620,4 +623,23 @@
                 copyText(document.getElementById('canonical-link').href, this);
             });
 
-            document.getElementById('act-embed').addEventLis
+            document.getElementById('act-embed').addEventListener('click', function () {
+                if (!currentVideoId) return;
+                const src = document.getElementById('player').src;
+                const embed = `<iframe width="560" height="315" src="${src}" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+                copyText(embed, this);
+            });
+
+            renderHistory();
+
+            const params = new URLSearchParams(window.location.search);
+            const initialVideo = params.get('v');
+            if (initialVideo) {
+                const startParam = params.get('t');
+                inputEl.value = `https://www.youtube.com/watch?v=${initialVideo}${startParam ? `&t=${startParam}` : ''}`;
+                processLink();
+            }
+        });
+    </script>
+</body>
+</html>

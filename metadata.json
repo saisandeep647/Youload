@@ -1,0 +1,5 @@
+{
+  "name": "YouTube Link Inspector",
+  "description": "Inspect YouTube links to view their video ID, thumbnail, canonical URL, and playable embed.",
+  "requestFramePermissions": []
+}
